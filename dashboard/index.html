@@ -239,7 +239,12 @@ $("powerBtn").onclick = async () => {
   $("powerBtn").disabled = true;
   const turnOn = $("powerBtn").textContent.includes("开启");
   $("powerBtn").textContent = turnOn ? "⏻ 正在开启…" : "⏻ 正在关停…";
-  try { await post(`/api/power/${turnOn ? "on" : "off"}`); }
+  try {
+    const j = await post(`/api/power/${turnOn ? "on" : "off"}`);
+    // a failed power-on answers 200 with power:"off" plus the reason (device
+    // not configured / unreachable): show it, or the button just flips back
+    if (turnOn && j.power === "off") alert("无法开启系统：" + (j.detail || "未知原因"));
+  }
   finally { setTimeout(() => { $("powerBtn").disabled = false; }, 800); }
 };
 

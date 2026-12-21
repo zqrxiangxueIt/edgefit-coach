@@ -25,14 +25,14 @@
 |---|---|---|---|
 | B1 | `python -m venv .venv && .venv\Scripts\pip install -r requirements-server.txt` | ⚠️ 部分能过 | ① Windows+DX12 GPU：能装；`onnxruntime-directml` 实际只有 Windows wheel，**Linux/macOS 评审在第一步 pip install 即失败**（README 未提示平台限制）。② `ultralytics>=8.3.0` 连带 torch 全家桶 ~2GB+，而运行时根本不需要（推理走纯 ORT；ultralytics 只服务 `scripts/export_models.py` 与模型对比）——下载 20 分钟的第一印象代价。③ 安装顺序陷阱已写注释且 requirements 顺序正确（directml 放最后），这点做得好 |
 | B2 | `.venv\Scripts\pytest` | ❌ **必失败（已验证机制）** | 仓库无根级 `conftest.py`、无 `pyproject.toml`、`tests/` 无 `__init__.py`，而 `tests/test_backends.py:10` 等直接 `from server... import ...`。pytest 控制台脚本（prepend 模式）只把 `tests/` 插入 sys.path，不插仓库根。**验证**：用同一 `.venv` 的 pytest 9.2.0 对同构布局（包+无 `__init__` 的 tests 目录）裸跑 → `ModuleNotFoundError`；在根加一个空 `conftest.py` → 通过。作者本机大概率一直用 `python -m pytest`（把 CWD 加进 sys.path）才没暴露。**新克隆者按 README 敲命令，10 秒内收获一个红色 ImportError** |
-| B3 | `.venv\Scripts\python server\app.py` → 打开 127.0.0.1:8000 | ⚠️ 起得来，点不亮 | 仪表盘进程能起（模型懒加载，设计好）；但页面核心是 ⏻ 电源按钮 → `PowerManager.on()` **先 SSH 到 `saltz@100.93.84.79`**（`server/power.py:17-23`），SSH 失败即返回 off，本地管线一律不启动。评审人画面=永久"系统已关停"。`EDGE_CONNECT/EDGE_BACKEND` 等 env 覆盖存在但 README 只字未提 |
+| B3 | `.venv\Scripts\python server\app.py` → 打开 127.0.0.1:8000 | ⚠️ 起得来，点不亮 | 仪表盘进程能起（模型懒加载，设计好）；但页面核心是 ⏻ 电源按钮 → `PowerManager.on()` **先 SSH 到 `<pi-user>@<pi-host>`**（`server/power.py:17-23`），SSH 失败即返回 off，本地管线一律不启动。评审人画面=永久"系统已关停"。`EDGE_CONNECT/EDGE_BACKEND` 等 env 覆盖存在但 README 只字未提 |
 | B3' | （README 未写的替代路径，代码里其实有） | — | `python -m edge.edge_main --bind tcp://127.0.0.1:5555 --video videos/curl_a.mp4` + `python -m server.receiver --connect tcp://127.0.0.1:5555`（`edge/edge_main.py` 文档字符串自己写了 loopback 用法）和 `scripts/offline_pipeline.py`（零网络出带标注 mp4）都能让评审看到系统工作——**全部没进 README** |
 
 ### A 端（树莓派）
 
 | 步骤 | 命令 | 判定 | 详情 |
 |---|---|---|---|
-| A1 | `bash scripts/setup_pi.sh && bash scripts/deploy_pi.sh` | ❌ 顺序错误 | `setup_pi.sh` 头注释明说"Run ON the Raspberry Pi"，`deploy_pi.sh` 头注释明说"Run FROM the PC (Git Bash)"——两个不同机器的脚本被 README 串成一条命令：在 PC 上跑=建错 venv + scp 因缺 `~/.ssh/id_rsa`（默认指 `/c/Users/ZHENG QIAORI/...`）而失败；在 Pi 上跑=deploy 的 scp/key 路径全不对。`deploy_pi.sh` 自己的提示输出其实写了正确顺序，README 没采纳 |
+| A1 | `bash scripts/setup_pi.sh && bash scripts/deploy_pi.sh` | ❌ 顺序错误 | `setup_pi.sh` 头注释明说"Run ON the Raspberry Pi"，`deploy_pi.sh` 头注释明说"Run FROM the PC (Git Bash)"——两个不同机器的脚本被 README 串成一条命令：在 PC 上跑=建错 venv + scp 因缺 `~/.ssh/id_rsa`（默认指 `<home>/...`）而失败；在 Pi 上跑=deploy 的 scp/key 路径全不对。`deploy_pi.sh` 自己的提示输出其实写了正确顺序，README 没采纳 |
 | A2 | `python edge/edge_main.py --mode event --source camera` | ⚠️ 小问题 | 漏 venv 前缀（Pi 上系统 python 无 opencv）；应为 `.venv/bin/python -m edge.edge_main ...`（demo_video_plan.md 里反而是对的）；cascade/privacy 还需 `setup_pi.sh --with-litert`，README 未提 |
 
 ### 其他隐藏依赖
@@ -65,10 +65,10 @@
 
 | 级别 | 假设 | 位置 | 可否绕过 |
 |---|---|---|---|
-| 🔴 阻断 | Tailscale IP `100.93.84.79` + 用户 `saltz` + 密钥 `…/.ssh/id_rsa`（作者私人身份三元组） | `server/power.py:17-19`、`scripts/deploy_pi.sh:9-11`、`scripts/estimate_offset.sh:5-7`（均可 env 覆盖但未披露）；**`scripts/stop_system.bat:7` 硬编码且不可覆盖** | 不持有作者 Pi 与密钥则**双机路径整体不可复现**；唯一活路（loopback/offline）未写进 README |
+| 🔴 阻断 | Tailscale IP `<pi-host>` + 用户 `<pi-user>` + 密钥 `…/.ssh/id_rsa`（作者私人身份三元组） | `server/power.py:17-19`、`scripts/deploy_pi.sh:9-11`、`scripts/estimate_offset.sh:5-7`（均可 env 覆盖但未披露）；**`scripts/stop_system.bat:7` 硬编码且不可覆盖** | 不持有作者 Pi 与密钥则**双机路径整体不可复现**；唯一活路（loopback/offline）未写进 README |
 | 🔴 阻断 | Windows + DX12 GPU（`onnxruntime-directml`，默认 `EDGE_BACKEND=dml`，strict 不回退） | `requirements-server.txt`、`server/app.py:32`、`backends.py`（strict 设计本身是好工程） | 可 `EDGE_BACKEND=cpu` 绕过，但 README 未写 |
 | 🟠 高 | pytest 控制台脚本 + 无根 conftest | README B2 | `python -m pytest` 可绕过（README 未写对命令） |
-| 🟠 高 | `start_system.bat` 写死 `cd /d E:\multi_system_design` | `scripts/start_system.bat:3` | 评审克隆到任何其他路径即失效；应 `cd /d %~dp0..` |
+| 🟠 高 | `start_system.bat` 写死 `cd /d <repo-path>` | `scripts/start_system.bat:3` | 评审克隆到任何其他路径即失效；应 `cd /d %~dp0..` |
 | 🟡 中 | Pi 端 Python 3.12 / aarch64 wheel（ai-edge-litert） | `requirements-edge.txt`（已注释说明，好） | 已披露 |
 | 🟡 中 | dashboard 依赖 CDN（chart.js） | `dashboard/index.html:6` | 离线演示无图表 |
 | 🟢 低 | Git Bash（跑 .sh）、README 的 bash 代码块里用 Windows 反斜杠路径 | 排版层面 | 无实害，观感分 |

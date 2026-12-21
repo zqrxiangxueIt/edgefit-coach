@@ -5,8 +5,10 @@ no model and no GPU memory while the system is OFF.  The header power
 button (or /api/power/*, or scripts/*_system.bat) turns the whole two-device
 system on/off -- Pi streamer via SSH + the local analysis pipeline thread.
 
-    .venv/Scripts/python server/app.py                 # defaults
-    EDGE_CONNECT=tcp://100.93.84.79:5555 ...           # env overrides
+    .venv/Scripts/python server/app.py                 # http://127.0.0.1:8000
+
+The edge device's address is machine-specific and comes from config.local.json
+(see config.example.json) or the EDGE_CONNECT environment variable.
 """
 
 from __future__ import annotations
@@ -25,11 +27,12 @@ from fastapi.staticfiles import StaticFiles
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from common.config import setting  # noqa: E402
 from common.protocol import VALID_MODES  # noqa: E402
 from server.history import HistoryStore  # noqa: E402
 from server.power import PowerManager  # noqa: E402
 
-CONNECT = os.environ.get("EDGE_CONNECT", "tcp://100.93.84.79:5555")
+CONNECT = setting("edge_connect", "tcp://127.0.0.1:5555")
 MODEL = os.environ.get("EDGE_MODEL", "models/yolo11n-pose.onnx")
 BACKEND = os.environ.get("EDGE_BACKEND", "dml")
 RECORD = os.environ.get("EDGE_RECORD", "")

@@ -14,7 +14,7 @@ Method notes (kept honest):
   * A-side compute (a_proc_ms, det_ms) comes straight from frame headers,
     so the numbers are the Pi's real measurements.
 
-    .venv/Scripts/python scripts/benchmark.py --connect tcp://100.93.84.79:5555
+    .venv/Scripts/python scripts/benchmark.py --connect tcp://<edge-host>:5555
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import zmq
 
+from common.config import setting
 from common.protocol import decode_frame
 from server.pipeline import estimate_offset
 
@@ -132,7 +133,7 @@ def run_cell(connect: str, mode: str, rate_kbps: float, duration: float,
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--connect", default="tcp://100.93.84.79:5555")
+    ap.add_argument("--connect", default=setting("edge_connect", "tcp://127.0.0.1:5555"))
     ap.add_argument("--rates", default="0,2048,512,128",
                     help="simulated link capacities in KB/s, comma separated (0=unlimited)")
     ap.add_argument("--modes", default=",".join(MODES))

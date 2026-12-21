@@ -9,7 +9,7 @@
 | **带宽** | 无人 / 静止场景最高 **−98.4%**（138 → 2.3 KB/s）；privacy 模式无人时 **0 字节** |
 | **延迟** | 摄像头采集 → PC 收到 **p50 25 ms**（不含摄像头内部缓冲） |
 | **端侧推理** | 树莓派上运行人形检测神经网络，**≈19 ms/帧** |
-| **规模** | ≈3.3k 行运行时代码、71 个测试、四轮交叉代码审查 |
+| **规模** | ≈3.5k 行运行时代码、76 个测试、四轮交叉代码审查 |
 
 ## 🎬 演示
 
@@ -130,9 +130,9 @@ server/            边缘侧（PC）
   app.py             FastAPI + WebSocket 仪表盘后端
   receiver.py        控制台前端
 dashboard/         网页仪表盘（单页、无构建步骤）+ 本地 vendored Chart.js
-common/            两端共享的线协议（帧信封、控制消息）
+common/            两端共享的线协议（帧信封、控制消息）与本机配置读取
 scripts/           部署、基准测试、离线管线、任务精度实验
-tests/             71 个单元 / 集成测试
+tests/             76 个单元 / 集成测试
 docs/              实验数据与文档
 models/            已导出的 ONNX / TFLite 模型
 videos/            测试视频
@@ -150,7 +150,7 @@ videos/            测试视频
 
 ```bash
 .venv\Scripts\pytest -q
-# 71 passed
+# 76 passed
 
 .venv\Scripts\python scripts\offline_pipeline.py videos\curl_a.mp4 --backend dml
 # RESULT: 5 reps (4 full / 1 half)，并输出带骨架与计数的标注视频
@@ -166,9 +166,11 @@ videos/            测试视频
 | PC | Intel Core Ultra 5 125H · AMD Radeon RX 9070 GRE · Windows 11 · Python 3.12 | 边缘侧设备 B |
 | 网络 | Tailscale 组网（两机同一局域网时为直连） | 传输 |
 
-运行步骤（配置通过环境变量覆盖，默认值是本项目的实验环境）：
+运行步骤：
 
 ```bash
+# ⓪ PC：填写自己的设备信息（只需一次）。config.local.json 不提交
+copy config.example.json config.local.json
 # ① PC：把端侧代码、模型、测试视频同步到树莓派（需要 SSH 可达）
 bash scripts/deploy_pi.sh
 # ② 树莓派：安装端侧依赖（cascade / privacy 需要 LiteRT）
@@ -176,13 +178,16 @@ cd ~/edgefit && bash scripts/setup_pi.sh --with-litert
 # ③ PC：启动仪表盘，在网页右上角点 ⏻ 开启整套系统（或双击 scripts\start_system.bat）
 .venv\Scripts\python server\app.py      # http://127.0.0.1:8000
 # ④ 用完后在网页点 ⏻ 关停（或双击 scripts\stop_system.bat）：推流与推理全停，摄像头释放
+# 命令行也可以直接控制端侧设备：python -m server.power status | on | off
 ```
 
-| 变量 | 说明 |
+设备地址等本机信息不在仓库里，统一放在 `config.local.json`（模板见 [`config.example.json`](config.example.json)），同名的大写环境变量优先级更高：
+
+| 配置键 | 说明 |
 |---|---|
-| `EDGE_CONNECT` | PC 连接的端侧帧流地址（默认 `tcp://<树莓派 IP>:5555`） |
-| `EDGE_BACKEND` / `EDGE_MODEL` | 推理后端（`dml` / `cpu` / `openvino`）与模型 |
-| `PI_USER` / `PI_HOST` / `PI_KEY` / `PI_DIR` | 电源管理与部署脚本使用的 SSH 参数 |
+| `edge_connect` | PC 连接的端侧帧流地址，如 `tcp://<树莓派 IP>:5555` |
+| `pi_user` / `pi_host` / `pi_key` / `pi_dir` | 电源管理与部署脚本使用的 SSH 用户、主机、密钥路径、端侧目录 |
+| `EDGE_BACKEND` / `EDGE_MODEL` | 推理后端（`dml` / `cpu` / `openvino`）与模型（仅环境变量） |
 
 > 树莓派直连 PyPI 较慢，`ai-edge-litert` 的 aarch64 wheel 是在 PC 上下载后传过去安装的。
 

@@ -1,0 +1,8 @@
+{
+  "_comment": "复制为 config.local.json（该文件不提交）并填入你自己的环境；同名大写环境变量优先级更高。",
+  "edge_connect": "tcp://<树莓派的 Tailscale IP>:5555",
+  "pi_user": "<SSH 用户名>",
+  "pi_host": "<SSH 主机>",
+  "pi_key": "C:/Users/<你>/.ssh/id_rsa",
+  "pi_dir": "edgefit"
+}

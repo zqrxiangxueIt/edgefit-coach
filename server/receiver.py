@@ -4,7 +4,10 @@ print stats / rep events to the terminal (optionally record mp4).
 The streaming loop itself lives in server/pipeline.py -- the web dashboard
 (server/app.py) runs the exact same code.
 
-    python -m server.receiver --connect tcp://100.93.84.79:5555 --backend dml
+    python -m server.receiver --backend dml
+
+The edge device's address comes from config.local.json (see
+config.example.json), the EDGE_CONNECT environment variable, or --connect.
 """
 
 from __future__ import annotations
@@ -14,10 +17,14 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from common.config import setting  # noqa: E402
+
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="edge server B receiver (console)")
-    ap.add_argument("--connect", default="tcp://100.93.84.79:5555")
+    ap.add_argument("--connect", default=setting("edge_connect", "tcp://127.0.0.1:5555"))
     ap.add_argument("--model", default="models/yolo11n-pose.onnx")
     ap.add_argument("--backend", default="dml", choices=["dml", "openvino", "cpu"])
     ap.add_argument("--clock-offset", type=float, default=None,
