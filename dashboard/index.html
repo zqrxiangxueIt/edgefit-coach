@@ -394,6 +394,11 @@ function meta(m) {
   $("video").style.display = "block";
   $("modeBadge").style.display = "block";
   $("modeBadge").textContent = `mode: ${m.mode}`;
+  // highlight the active mode button. This line was lost in the dashboard
+  // rewrite: every button looked the same, so a recording cannot show which
+  // mode is on.
+  document.querySelectorAll(".modes button[data-mode]").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === m.mode); });
   $("viewHint").style.display = m.view_ok ? "none" : "block";
   $("reps").textContent = m.reps;
   fullCount = m.full;
