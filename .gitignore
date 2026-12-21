@@ -14,7 +14,8 @@ runs/
 *.log
 dist/
 build/
-data/          # runtime state (training-history DB is created on first run)
+# Runtime state (the training-history DB is created on first run)
+data/
 
 # OS / IDE
 .DS_Store
