@@ -195,13 +195,17 @@ def render(frames_info: list[dict], path: Path, args, fps: float) -> list[np.nda
                 if c > a and d > b:
                     out_frame[b:d, a:c] = frame[b:d, a:c]
             frame = out_frame
-        frame = frame[CHROME_H:]
+        frame = frame[CHROME_H:, :args.crop_right or frame.shape[1]]
         if frame.shape[1] != args.width:
             s = args.width / frame.shape[1]
             frame = cv2.resize(frame, (args.width, round(frame.shape[0] * s)),
                                interpolation=cv2.INTER_AREA)
         out.append(frame)
     cap.release()
+    # the recorder leaves a black frame at the tail of some clips: it would
+    # flash once per loop when the WebP plays in a README
+    while len(out) > 1 and float(out[-1].mean()) < 8:
+        out.pop()
     return out
 
 
@@ -212,6 +216,9 @@ def main() -> None:
     ap.add_argument("--block", type=int, default=56, help="mosaic block size in source pixels")
     ap.add_argument("--fps", type=float, default=15)
     ap.add_argument("--width", type=int, default=1280)
+    ap.add_argument("--crop-right", type=int, default=0,
+                    help="keep only the left N source columns (0 = full width): "
+                         "drops the right-hand panel when it is not what the clip shows")
     ap.add_argument("--quality", type=int, default=72)
     ap.add_argument("--pad-x", type=float, default=0.10)
     ap.add_argument("--pad-y", type=float, default=0.06)
@@ -257,8 +264,9 @@ def main() -> None:
             ok, src = cap.read()
             if not ok:
                 continue
+            src = src[CHROME_H:, :args.crop_right or src.shape[1]]
             s = args.width / src.shape[1]
-            src = cv2.resize(src[CHROME_H:], (args.width, round((src.shape[0] - CHROME_H) * s)),
+            src = cv2.resize(src, (args.width, round(src.shape[0] * s)),
                              interpolation=cv2.INTER_AREA)
             pair = np.vstack([src, np.full((6, args.width, 3), 255, np.uint8), frames[k]])
             cv2.imwrite(str(args.preview_dir / f"{stem}_{n}.jpg"), pair,
